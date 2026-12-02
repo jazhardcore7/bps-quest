@@ -6,16 +6,17 @@ import LoginScreen from './screens/login.js';
 import LeaderboardScreen from './screens/leaderboard.js';
 import ManageScreen from './screens/manage/index.js';
 import { BpsData } from './data/index.js';
+import { hasFloorPlan } from './data/floorplans/index.js';
 import { onAuthChanged } from './firebase/auth.js';
 import { AppState } from './state/index.js';
 import { isHeadRole, isSuperAdminRole } from './config.js';
+import { showToast } from './ui/hud.js';
 
 const VALID_ISLAND_IDS = new Set(BpsData.islands.map((i) => i.id));
 
 const staticRoutes = {
   '#/login': LoginScreen,
   '#/world': WorldScreen,
-  '#/office': OfficeScreen,
   '#/leaderboard': LeaderboardScreen,
   '#/manage': ManageScreen
 };
@@ -31,6 +32,16 @@ function resolveRoute(hash) {
       return { screen: IslandScreen, params: { islandId }, canonical: hash };
     }
     return null;
+  }
+  if (hash === '#/office') {
+    return { screen: OfficeScreen, params: { unitId: 'biro-sdm' }, canonical: '#/office' };
+  }
+  if (hash.startsWith('#/office/')) {
+    const unitId = hash.slice('#/office/'.length).trim();
+    if (hasFloorPlan(unitId)) {
+      return { screen: OfficeScreen, params: { unitId }, canonical: hash };
+    }
+    return { redirect: '#/world', toast: 'Peta kantor belum tersedia untuk unit ini.' };
   }
   if (staticRoutes[hash]) {
     return { screen: staticRoutes[hash], params: {}, canonical: hash };
@@ -80,7 +91,7 @@ export const Router = {
           this.handleRoute();
         }
       } else {
-        if (hash === '#/login' || !hash || !resolveRoute(hash)) {
+        if (hash === '#/login' || !hash) {
           window.location.hash = '#/world';
         } else {
           this.handleRoute();
@@ -111,6 +122,11 @@ export const Router = {
     const match = resolveRoute(hash);
     if (!match) {
       window.location.hash = currentUser ? '#/world' : '#/login';
+      return;
+    }
+    if (match.redirect) {
+      if (match.toast) showToast(match.toast);
+      window.location.hash = match.redirect;
       return;
     }
 

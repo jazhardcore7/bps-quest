@@ -1,6 +1,7 @@
 // Screen 2: Data-driven Island Screen (#/island/<islandId>)
 import { AppState } from '../state/index.js';
 import { BpsData } from '../data/index.js';
+import { hasFloorPlan } from '../data/floorplans/index.js';
 import { toUnitId } from '../config.js';
 import { loadUnits, getCachedUnits, deriveIslandTiles } from '../firebase/units.js';
 import { Hud } from '../ui/hud.js';
@@ -124,7 +125,7 @@ export const IslandScreen = {
     const label = unit.shortName || unit.name || unit.id;
     const fullName = unit.name || label;
     const isCurrent = (unit.id === currentUnitId);
-    const isOfficeUnit = (unit.id === 'biro-sdm');
+    const isOfficeUnit = hasFloorPlan(unit.id);
 
     // Roof color only (the Office grammar keeps walls pastel)
     let roofColor = 'var(--color-biro-block)';
@@ -169,8 +170,8 @@ export const IslandScreen = {
       tiles[i].addEventListener('click', function (e) {
         e.preventDefault();
         const unitId = this.getAttribute('data-id');
-        if (unitId === 'biro-sdm') {
-          window.location.hash = '#/office';
+        if (unitId && hasFloorPlan(unitId)) {
+          window.location.hash = '#/office/' + unitId;
         } else if (unitId) {
           openInfoPanel(unitId);
         }

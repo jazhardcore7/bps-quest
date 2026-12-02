@@ -1,4 +1,4 @@
-// Canvas drawing for the office floor plan (#/office). Visuals only.
+// Canvas drawing for data-driven office floor plans (#/office/<unitId>). Visuals only.
 // Colors and fonts come from tokens.css, read once at mount (readOfficeTheme).
 // Static pieces (floor, rooms, doors, furniture, board, labels) are drawn once
 // into an offscreen layer; dynamic pieces (glow, avatar, bubble) every frame
@@ -89,36 +89,92 @@ function disc(ctx, T, x, y, r, fill, lw = 2) {
   ctx.stroke();
 }
 
+/* ---------------- rectilinear boundary helper ---------------- */
+
+/**
+ * Computes the outer perimeter segments of a union of axis-aligned rectangles
+ * (or of a predicate over grid cells formed by all rect coordinates).
+ */
+function gridBoundarySegments(rects, includeCell) {
+  const xSet = new Set();
+  const ySet = new Set();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    xSet.add(r.x);
+    xSet.add(r.x + r.w);
+    ySet.add(r.y);
+    ySet.add(r.y + r.h);
+  }
+  const xs = Array.from(xSet).sort((a, b) => a - b);
+  const ys = Array.from(ySet).sort((a, b) => a - b);
+  const nx = xs.length - 1;
+  const ny = ys.length - 1;
+  if (nx <= 0 || ny <= 0) return [];
+
+  const grid = Array.from({ length: nx }, () => new Array(ny).fill(false));
+  for (let i = 0; i < nx; i++) {
+    const cx = (xs[i] + xs[i + 1]) / 2;
+    for (let j = 0; j < ny; j++) {
+      const cy = (ys[j] + ys[j + 1]) / 2;
+      grid[i][j] = includeCell(cx, cy);
+    }
+  }
+
+  const horiz = new Map(); // key: `${y}|${side}` -> array of [x1, x2]
+  const vert = new Map();  // key: `${x}|${side}` -> array of [y1, y2]
+  const pushSeg = (map, key, a, b) => {
+    let arr = map.get(key);
+    if (!arr) { arr = []; map.set(key, arr); }
+    arr.push([a, b]);
+  };
+
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < ny; j++) {
+      if (!grid[i][j]) continue;
+      if (j === 0 || !grid[i][j - 1]) pushSeg(horiz, `${ys[j]}|T`, xs[i], xs[i + 1]);
+      if (j === ny - 1 || !grid[i][j + 1]) pushSeg(horiz, `${ys[j + 1]}|B`, xs[i], xs[i + 1]);
+      if (i === 0 || !grid[i - 1][j]) pushSeg(vert, `${xs[i]}|L`, ys[j], ys[j + 1]);
+      if (i === nx - 1 || !grid[i + 1][j]) pushSeg(vert, `${xs[i + 1]}|R`, ys[j], ys[j + 1]);
+    }
+  }
+
+  const segs = [];
+  for (const [key, intervals] of horiz.entries()) {
+    const y = Number(key.split('|')[0]);
+    intervals.sort((a, b) => a[0] - b[0]);
+    let [s, e] = intervals[0];
+    for (let k = 1; k < intervals.length; k++) {
+      if (intervals[k][0] === e) e = intervals[k][1];
+      else { segs.push({ x1: s, y1: y, x2: e, y2: y }); [s, e] = intervals[k]; }
+    }
+    segs.push({ x1: s, y1: y, x2: e, y2: y });
+  }
+  for (const [key, intervals] of vert.entries()) {
+    const x = Number(key.split('|')[0]);
+    intervals.sort((a, b) => a[0] - b[0]);
+    let [s, e] = intervals[0];
+    for (let k = 1; k < intervals.length; k++) {
+      if (intervals[k][0] === e) e = intervals[k][1];
+      else { segs.push({ x1: x, y1: s, x2: x, y2: e }); [s, e] = intervals[k]; }
+    }
+    segs.push({ x1: x, y1: s, x2: x, y2: e });
+  }
+  return segs;
+}
+
+function pointInRect(x, y, r) {
+  return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+}
+
 /* ---------------- room floor textures ---------------- */
 
-const ROOM_KIND = {
-  'Rapat 2': 'carpet',
-  'Pintu Keluar': 'tile',
-  'WC Perempuan': 'tile',
-  'WC Pria': 'tile',
-  'R. Sholat': 'green',
-  'R. Pembinaan': 'carpet',
-  'R. Pantry': 'wood',
-  'Perkap': 'tile',
-  'R. Kolaborasi': 'green',
-  'R. Tunggu': 'wood',
-  'Rapat 1': 'carpet',
-  'Ruang Kepala Biro SDM': 'carpet'
-};
-
-function drawRoomFloor(ctx, T, r) {
-  const kind = ROOM_KIND[r.name] || 'tile';
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(r.x, r.y, r.w, r.h);
-  ctx.clip();
-
+function fillRoomPattern(ctx, T, bounds, kind) {
   if (kind === 'carpet') {
     ctx.fillStyle = T.carpet;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     ctx.fillStyle = T.carpetDot;
-    for (let yy = r.y + 8; yy < r.y + r.h; yy += 16) {
-      for (let xx = r.x + 8 + ((yy - r.y) % 32 === 8 ? 0 : 8); xx < r.x + r.w; xx += 16) {
+    for (let yy = bounds.y + 8; yy < bounds.y + bounds.h; yy += 16) {
+      for (let xx = bounds.x + 8 + ((yy - bounds.y) % 32 === 8 ? 0 : 8); xx < bounds.x + bounds.w; xx += 16) {
         ctx.beginPath();
         ctx.arc(xx, yy, 1.8, 0, Math.PI * 2);
         ctx.fill();
@@ -126,48 +182,78 @@ function drawRoomFloor(ctx, T, r) {
     }
   } else if (kind === 'tile') {
     ctx.fillStyle = T.tile;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     ctx.strokeStyle = T.tileLine;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    for (let xx = r.x + 20; xx < r.x + r.w; xx += 20) { ctx.moveTo(xx, r.y); ctx.lineTo(xx, r.y + r.h); }
-    for (let yy = r.y + 20; yy < r.y + r.h; yy += 20) { ctx.moveTo(r.x, yy); ctx.lineTo(r.x + r.w, yy); }
+    for (let xx = bounds.x + 20; xx < bounds.x + bounds.w; xx += 20) {
+      ctx.moveTo(xx, bounds.y); ctx.lineTo(xx, bounds.y + bounds.h);
+    }
+    for (let yy = bounds.y + 20; yy < bounds.y + bounds.h; yy += 20) {
+      ctx.moveTo(bounds.x, yy); ctx.lineTo(bounds.x + bounds.w, yy);
+    }
     ctx.stroke();
   } else if (kind === 'green') {
     ctx.fillStyle = T.green;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     ctx.strokeStyle = T.greenLine;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let d = -r.h; d < r.w; d += 16) { ctx.moveTo(r.x + d, r.y + r.h); ctx.lineTo(r.x + d + r.h, r.y); }
+    for (let d = -bounds.h; d < bounds.w; d += 16) {
+      ctx.moveTo(bounds.x + d, bounds.y + bounds.h);
+      ctx.lineTo(bounds.x + d + bounds.h, bounds.y);
+    }
     ctx.stroke();
   } else {
     ctx.fillStyle = T.woodFloor;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     ctx.strokeStyle = T.woodLine;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     let row = 0;
-    for (let yy = r.y + 14; yy < r.y + r.h + 14; yy += 14, row++) {
-      ctx.moveTo(r.x, yy); ctx.lineTo(r.x + r.w, yy);
-      for (let xx = r.x + (row % 2 ? 22 : 48); xx < r.x + r.w; xx += 56) {
+    for (let yy = bounds.y + 14; yy < bounds.y + bounds.h + 14; yy += 14, row++) {
+      ctx.moveTo(bounds.x, yy); ctx.lineTo(bounds.x + bounds.w, yy);
+      for (let xx = bounds.x + (row % 2 ? 22 : 48); xx < bounds.x + bounds.w; xx += 56) {
         ctx.moveTo(xx, yy - 14); ctx.lineTo(xx, yy);
       }
     }
     ctx.stroke();
   }
+}
+
+function drawRoomFloor(ctx, T, r) {
+  if (r.kind === 'void') return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(r.x, r.y, r.w, r.h);
+  ctx.clip();
+  fillRoomPattern(ctx, T, r, r.kind || 'tile');
+  ctx.restore();
+}
+
+function drawGroupedRoomFloor(ctx, T, groupRects) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = 0; i < groupRects.length; i++) {
+    const r = groupRects[i];
+    if (r.x < minX) minX = r.x;
+    if (r.y < minY) minY = r.y;
+    if (r.x + r.w > maxX) maxX = r.x + r.w;
+    if (r.y + r.h > maxY) maxY = r.y + r.h;
+  }
+  const kind = groupRects[0].kind || 'tile';
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < groupRects.length; i++) {
+    const r = groupRects[i];
+    ctx.rect(r.x, r.y, r.w, r.h);
+  }
+  ctx.clip();
+  fillRoomPattern(ctx, T, { x: minX, y: minY, w: maxX - minX, h: maxY - minY }, kind);
   ctx.restore();
 }
 
 /* ---------------- walls & doors ---------------- */
 
-// Door gaps are visual cues only; collision still uses the full room rectangles.
-// [room index in ROOMS, side, position along the side 0..1]
-const DOORS = [
-  [0, 'bottom', 0.5], [1, 'bottom', 0.5], [2, 'bottom', 0.5], [3, 'bottom', 0.5],
-  [4, 'top', 0.2], [5, 'top', 0.5], [6, 'left', 0.5], [7, 'right', 0.5], [8, 'right', 0.5],
-  [9, 'top', 0.5], [10, 'top', 0.5], [11, 'top', 0.5], [12, 'top', 0.3]
-];
 const DOOR_W = 30;
 
 function strokeWall(ctx, T, x, y, w, h, lw) {
@@ -178,6 +264,29 @@ function strokeWall(ctx, T, x, y, w, h, lw) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = T.wallTop;
   ctx.strokeRect(x, y - lw * 0.3, w, h);
+}
+
+function strokeBoundarySegments(ctx, T, segs, lw) {
+  if (segs.length === 0) return;
+  ctx.lineCap = 'square';
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = T.ink;
+  ctx.beginPath();
+  for (let i = 0; i < segs.length; i++) {
+    ctx.moveTo(segs[i].x1, segs[i].y1);
+    ctx.lineTo(segs[i].x2, segs[i].y2);
+  }
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = T.wallTop;
+  ctx.beginPath();
+  for (let i = 0; i < segs.length; i++) {
+    ctx.moveTo(segs[i].x1, segs[i].y1 - lw * 0.3);
+    ctx.lineTo(segs[i].x2, segs[i].y2 - lw * 0.3);
+  }
+  ctx.stroke();
+  ctx.lineCap = 'butt';
 }
 
 function drawDoor(ctx, T, room, side, t) {
@@ -298,101 +407,127 @@ function toilet(ctx, T, x, y) {
   ctx.stroke();
 }
 
-// Open-plan desks ("Area Meja Pegawai") and corridor plants, in world units.
-const OPEN_DESKS = [
-  [220, 88], [290, 88], [360, 88], [430, 88], [500, 88], [570, 88], [640, 88],
-  [220, 200], [290, 200], [360, 200], [500, 200], [570, 200], [640, 200],
-  [600, 330], [670, 330], [740, 330], [810, 330],
-  [600, 450], [670, 450], [740, 450], [810, 450]
-];
-const PLANTS = [[92, 258], [708, 80], [415, 484], [855, 270], [1262, 262], [1020, 270]];
+function resolveColor(T, name, fallback) {
+  if (!name) return fallback;
+  return T[name] || name;
+}
 
-// Room interiors keyed by room name. Coordinates are absolute world units.
-const INTERIORS = {
-  'Rapat 2': (ctx, T) => {
-    chairsAlong(ctx, T, 98, 140, 200, 3);
-    chairsAlong(ctx, T, 162, 140, 200, 3);
-    box(ctx, T, 108, 128, 44, 84, T.wood, 6);
-  },
-  'Rapat 1': (ctx, T) => {
-    chairsAlong(ctx, T, 995, 380, 450, 3);
-    chairsAlong(ctx, T, 1071, 380, 450, 3);
-    box(ctx, T, 1005, 365, 56, 100, T.wood, 6);
-  },
-  'Ruang Kepala Biro SDM': (ctx, T) => {
-    box(ctx, T, 1170, 445, 92, 34, T.rug, 4, 2);
-    disc(ctx, T, 1216, 422, 8, T.inkSoft);
-    desk(ctx, T, 1191, 382);
-    sofa(ctx, T, 1116, 392, 18, 72);
-    plant(ctx, T, 1266, 466);
-  },
-  'Pintu Keluar': (ctx, T) => {
-    box(ctx, T, 856, 118, 104, 70, T.tile, 2, 2);
-    ctx.strokeStyle = T.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let yy = 128; yy < 188; yy += 10) { ctx.moveTo(856, yy); ctx.lineTo(960, yy); }
-    ctx.stroke();
-    box(ctx, T, 878, 206, 60, 16, T.rug, 3, 2);
-  },
-  'WC Perempuan': (ctx, T) => {
-    toilet(ctx, T, 1030, 160); toilet(ctx, T, 1070, 160); toilet(ctx, T, 1110, 160);
-  },
-  'WC Pria': (ctx, T) => {
-    toilet(ctx, T, 1180, 160); toilet(ctx, T, 1235, 160);
-  },
-  'R. Sholat': (ctx, T) => {
-    prayerRug(ctx, T, 138, 368); prayerRug(ctx, T, 176, 368);
-    prayerRug(ctx, T, 214, 368); prayerRug(ctx, T, 252, 368);
-  },
-  'R. Pembinaan': (ctx, T) => {
-    plant(ctx, T, 376, 376);
-  },
-  'R. Pantry': (ctx, T, r) => {
-    if (r.h > 80) {
-      box(ctx, T, 132, 402, 126, 14, T.wood, 2);
-      box(ctx, T, 140, 404, 18, 10, T.glass, 2, 1.5);
-      disc(ctx, T, 232, 478, 11, T.wood);
-      plant(ctx, T, 142, 482);
-    } else {
-      box(ctx, T, 276, 486, 104, 8, T.wood, 2, 2);
-    }
-  },
-  'Perkap': (ctx, T) => {
-    box(ctx, T, 360, 402, 22, 13, T.wood, 2, 2);
-    box(ctx, T, 360, 416, 22, 13, T.wood, 2, 2);
-    box(ctx, T, 360, 430, 22, 13, T.wood, 2, 2);
-  },
-  'R. Kolaborasi': (ctx, T) => {
-    roundTable(ctx, T, 480, 392);
-    roundTable(ctx, T, 540, 440);
-    sofa(ctx, T, 452, 468, 54, 16);
-  },
-  'R. Tunggu': (ctx, T) => {
-    sofa(ctx, T, 881, 362, 18, 80);
-    disc(ctx, T, 928, 402, 9, T.wood);
-    plant(ctx, T, 944, 470);
+function drawDecorItem(ctx, T, item) {
+  switch (item.type) {
+    case 'desk':
+      desk(ctx, T, item.x, item.y);
+      break;
+    case 'plant':
+      plant(ctx, T, item.x, item.y);
+      break;
+    case 'pillar':
+      box(ctx, T, item.x, item.y, item.w, item.h, T.ink, 2, 2);
+      break;
+    case 'chairsAlong':
+      chairsAlong(ctx, T, item.x, item.y0, item.y1, item.count);
+      break;
+    case 'box':
+      box(ctx, T, item.x, item.y, item.w, item.h, resolveColor(T, item.fill, T.wood), item.r ?? 3, item.lw ?? 2.5);
+      break;
+    case 'disc':
+      disc(ctx, T, item.x, item.y, item.r, resolveColor(T, item.fill, T.inkSoft), item.lw ?? 2);
+      break;
+    case 'sofa':
+      sofa(ctx, T, item.x, item.y, item.w, item.h);
+      break;
+    case 'prayerRug':
+      prayerRug(ctx, T, item.x, item.y);
+      break;
+    case 'toilet':
+      toilet(ctx, T, item.x, item.y);
+      break;
+    case 'roundTable':
+      roundTable(ctx, T, item.x, item.y);
+      break;
+    case 'stairLines':
+      ctx.strokeStyle = T.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let yy = item.y0; yy < item.y1; yy += item.step) {
+        ctx.moveTo(item.x0, yy);
+        ctx.lineTo(item.x1, yy);
+      }
+      ctx.stroke();
+      break;
+    default:
+      break;
   }
-};
+}
 
 /* ---------------- labels ---------------- */
 
 const TALL_ROOM = 120; // rooms at least this tall put the label near the top
 
-function labelLines(ctx, T, r) {
-  if (r.name === 'Ruang Kepala Biro SDM') return { lines: ['Ruang Kepala', 'Biro SDM'], size: 16 };
-  if (r.name === 'WC Perempuan') return { lines: ['WC', 'Perempuan'], size: 16 };
-  const maxW = r.w - 16;
-  for (let size = 17; size >= 13; size--) {
-    ctx.font = '600 ' + size + 'px ' + T.fonts.display;
-    if (ctx.measureText(r.name).width <= maxW) return { lines: [r.name], size };
+function wrapWords(ctx, text, maxW) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= 1) return [text];
+  const lines = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const next = current + ' ' + words[i];
+    if (ctx.measureText(next).width <= maxW) {
+      current = next;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
   }
-  const cut = r.name.lastIndexOf(' ');
-  return { lines: cut > 0 ? [r.name.slice(0, cut), r.name.slice(cut + 1)] : [r.name], size: 14 };
+  lines.push(current);
+  return lines;
 }
 
-function drawRoomLabel(ctx, T, r) {
-  const { lines, size } = labelLines(ctx, T, r);
+function labelLines(ctx, T, r, labelScale = 1) {
+  // Preserve exact legacy breaks when unscaled (Biro SDM)
+  if (labelScale === 1) {
+    if (r.name === 'Ruang Kepala Biro SDM') return { lines: ['Ruang Kepala', 'Biro SDM'], size: 16 };
+    if (r.name === 'WC Perempuan') return { lines: ['WC', 'Perempuan'], size: 16 };
+  }
+
+  const minSize = Math.ceil(13 * labelScale);
+  const maxSize = Math.ceil(17 * labelScale);
+  const maxSingleW = r.w - 16;
+
+  for (let size = maxSize; size >= minSize; size--) {
+    ctx.font = '600 ' + size + 'px ' + T.fonts.display;
+    if (ctx.measureText(r.name).width <= maxSingleW) {
+      return { lines: [r.name], size };
+    }
+  }
+
+  if (labelScale === 1) {
+    const cut = r.name.lastIndexOf(' ');
+    return { lines: cut > 0 ? [r.name.slice(0, cut), r.name.slice(cut + 1)] : [r.name], size: 14 };
+  }
+
+  // Wrapped label: keep at least minSize when possible, shrinking only if a word
+  // or line still exceeds the available room width (plate padding = 12, margin = 8).
+  const maxWrapW = Math.max(20, r.w - 20);
+  for (let size = maxSize; size >= 10; size--) {
+    ctx.font = '600 ' + size + 'px ' + T.fonts.display;
+    const lines = wrapWords(ctx, r.name, maxWrapW);
+    let widest = 0;
+    for (let i = 0; i < lines.length; i++) {
+      widest = Math.max(widest, ctx.measureText(lines[i]).width);
+    }
+    const lineH = size + 4;
+    const plateH = lines.length * lineH + 6;
+    if (widest <= maxWrapW && plateH <= r.h - 10) {
+      return { lines, size };
+    }
+  }
+
+  ctx.font = '600 10px ' + T.fonts.display;
+  return { lines: wrapWords(ctx, r.name, maxWrapW), size: 10 };
+}
+
+function drawRoomLabel(ctx, T, r, labelScale = 1) {
+  if (r.kind === 'void' || !r.name || !r.name.trim()) return;
+  const { lines, size } = labelLines(ctx, T, r, labelScale);
   ctx.font = '600 ' + size + 'px ' + T.fonts.display;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -403,12 +538,36 @@ function drawRoomLabel(ctx, T, r) {
   const plateW = Math.min(textW + 12, r.w - 8);
   const plateH = lines.length * lineH + 6;
   const cx = r.x + r.w / 2;
-  const top = r.h >= TALL_ROOM ? r.y + 10 : r.y + (r.h - plateH) / 2 - (r.h < 70 ? 0 : 6);
+  const top = r.h >= TALL_ROOM
+    ? r.y + 10
+    : Math.max(r.y + 4, r.y + (r.h - plateH) / 2 - (r.h < 70 ? 0 : 6));
 
   box(ctx, T, cx - plateW / 2, top, plateW, plateH, T.paper, 5, 2);
   ctx.fillStyle = T.ink;
   for (let i = 0; i < lines.length; i++) {
     ctx.fillText(lines[i], cx, top + 3 + lineH / 2 + i * lineH + 1);
+  }
+}
+
+function drawFloorLabels(ctx, T, labels, labelScale = 1) {
+  ctx.fillStyle = T.inkSoft;
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < labels.length; i++) {
+    const lb = labels[i];
+    const baseSize = lb.size || 26;
+    const size = labelScale === 1 ? baseSize : Math.ceil(baseSize * labelScale);
+    ctx.font = '600 ' + size + 'px ' + T.fonts.display;
+    ctx.textAlign = lb.align || 'left';
+    if (lb.maxWidth) {
+      const lines = wrapWords(ctx, lb.text, lb.maxWidth);
+      const lineH = size + 4;
+      const startY = lb.y - ((lines.length - 1) * lineH) / 2;
+      for (let j = 0; j < lines.length; j++) {
+        ctx.fillText(lines[j], lb.x, startY + j * lineH);
+      }
+    } else {
+      ctx.fillText(lb.text, lb.x, lb.y);
+    }
   }
 }
 
@@ -452,7 +611,16 @@ function drawBoardStatic(ctx, T, board, center) {
  * the world transform on ctx.
  */
 export function drawStaticWorld(ctx, T, world) {
-  const { FLOOR, ROOMS, BOARD, BOARD_CENTER, FLOOR_LABELS } = world;
+  const FLOOR = world.bounds || world.FLOOR;
+  const ROOMS = world.rooms || world.ROOMS || [];
+  const BOARD = world.board || world.BOARD;
+  const BOARD_CENTER = world.boardCenter || world.BOARD_CENTER || {
+    x: BOARD.x + BOARD.w / 2,
+    y: BOARD.y + BOARD.h / 2
+  };
+  const FLOOR_LABELS = world.labels || world.FLOOR_LABELS || [];
+  const DECOR = world.decor || [];
+  const labelScale = world.labelScale || 1;
 
   // floor with tile grid
   ctx.fillStyle = T.floor;
@@ -464,36 +632,101 @@ export function drawStaticWorld(ctx, T, world) {
   for (let y = FLOOR.y + 40; y < FLOOR.y + FLOOR.h; y += 40) { ctx.moveTo(FLOOR.x, y); ctx.lineTo(FLOOR.x + FLOOR.w, y); }
   ctx.stroke();
 
-  // open-plan furniture and plants (under walls/labels)
-  for (let i = 0; i < OPEN_DESKS.length; i++) desk(ctx, T, OPEN_DESKS[i][0], OPEN_DESKS[i][1]);
-  for (let i = 0; i < PLANTS.length; i++) plant(ctx, T, PLANTS[i][0], PLANTS[i][1]);
+  // cut out exterior 'void' areas back to transparent stage background
+  const voidRooms = [];
+  for (let i = 0; i < ROOMS.length; i++) {
+    if (ROOMS[i].kind === 'void') {
+      const vr = ROOMS[i];
+      voidRooms.push(vr);
+      ctx.clearRect(vr.x, vr.y, vr.w, vr.h);
+    }
+  }
 
-  // room floors, walls, doors, interiors
-  for (let i = 0; i < ROOMS.length; i++) drawRoomFloor(ctx, T, ROOMS[i]);
+  // open-plan floor furniture & pillars (under walls/labels)
+  for (let i = 0; i < DECOR.length; i++) {
+    const item = DECOR[i];
+    const isFloorItem = item.layer === 'floor' ||
+      ((item.type === 'desk' || item.type === 'plant' || item.type === 'pillar') && item.layer !== 'room');
+    if (isFloorItem) drawDecorItem(ctx, T, item);
+  }
+
+  // partition rooms into ungrouped vs grouped (excluding void)
+  const ungrouped = [];
+  const groups = new Map();
+  const roomById = new Map();
   for (let i = 0; i < ROOMS.length; i++) {
     const r = ROOMS[i];
+    if (r.id) roomById.set(r.id, r);
+    if (r.kind === 'void') continue;
+    if (r.group) {
+      let list = groups.get(r.group);
+      if (!list) { list = []; groups.set(r.group, list); }
+      list.push(r);
+    } else {
+      ungrouped.push(r);
+    }
+  }
+
+  // room floors
+  for (let i = 0; i < ungrouped.length; i++) drawRoomFloor(ctx, T, ungrouped[i]);
+  for (const list of groups.values()) drawGroupedRoomFloor(ctx, T, list);
+
+  // room walls (no internal wall between rooms sharing a group)
+  for (let i = 0; i < ungrouped.length; i++) {
+    const r = ungrouped[i];
     strokeWall(ctx, T, r.x, r.y, r.w, r.h, 6);
   }
-  strokeWall(ctx, T, FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h, 9);
-  for (let i = 0; i < DOORS.length; i++) {
-    const room = ROOMS[DOORS[i][0]];
-    if (room) drawDoor(ctx, T, room, DOORS[i][1], DOORS[i][2]);
+  for (const list of groups.values()) {
+    const segs = gridBoundarySegments(list, (cx, cy) => list.some((r) => pointInRect(cx, cy, r)));
+    strokeBoundarySegments(ctx, T, segs, 6);
   }
-  for (let i = 0; i < ROOMS.length; i++) {
-    const fn = INTERIORS[ROOMS[i].name];
-    if (fn) fn(ctx, T, ROOMS[i]);
+
+  // outer building footprint wall
+  if (voidRooms.length === 0) {
+    strokeWall(ctx, T, FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h, 9);
+  } else {
+    const footprintSegs = gridBoundarySegments(
+      [FLOOR, ...voidRooms],
+      (cx, cy) => pointInRect(cx, cy, FLOOR) && !voidRooms.some((v) => pointInRect(cx, cy, v))
+    );
+    strokeBoundarySegments(ctx, T, footprintSegs, 9);
+  }
+
+  // doors
+  for (let i = 0; i < DECOR.length; i++) {
+    const item = DECOR[i];
+    if (item.type !== 'door') continue;
+    const room = item.roomId ? roomById.get(item.roomId) : ROOMS[item.roomIndex];
+    if (room) drawDoor(ctx, T, room, item.side, item.t);
+  }
+
+  // room interiors
+  for (let i = 0; i < DECOR.length; i++) {
+    const item = DECOR[i];
+    if (item.type === 'door') continue;
+    const isFloorItem = item.layer === 'floor' ||
+      ((item.type === 'desk' || item.type === 'plant' || item.type === 'pillar') && item.layer !== 'room');
+    if (!isFloorItem) drawDecorItem(ctx, T, item);
   }
 
   // open-area labels
-  ctx.font = T.fonts.floorLabel;
-  ctx.fillStyle = T.inkSoft;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i < FLOOR_LABELS.length; i++) {
-    ctx.fillText(FLOOR_LABELS[i].text, FLOOR_LABELS[i].x, FLOOR_LABELS[i].y);
+  drawFloorLabels(ctx, T, FLOOR_LABELS, labelScale);
+
+  // room labels (ungrouped + largest part of each group)
+  for (let i = 0; i < ungrouped.length; i++) drawRoomLabel(ctx, T, ungrouped[i], labelScale);
+  for (const list of groups.values()) {
+    let largest = list[0];
+    let bestArea = largest.w * largest.h;
+    for (let i = 1; i < list.length; i++) {
+      const area = list[i].w * list[i].h;
+      if (area > bestArea) {
+        bestArea = area;
+        largest = list[i];
+      }
+    }
+    drawRoomLabel(ctx, T, largest, labelScale);
   }
 
-  for (let i = 0; i < ROOMS.length; i++) drawRoomLabel(ctx, T, ROOMS[i]);
   drawBoardStatic(ctx, T, BOARD, BOARD_CENTER);
 }
 

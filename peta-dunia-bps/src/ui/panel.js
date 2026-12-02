@@ -15,7 +15,7 @@ import { icon } from './icons.js';
 let isPanelOpen = false;
 let panelCallback = null;
 let previousActiveElement = null;
-let currentUnitId = 'biro-sdm';
+let currentUnitId = null;
 let allUnits = [];
 let currentUnitData = null;
 let keydownHandler = null;
@@ -547,9 +547,9 @@ async function executeClaim(quest, buttonEl, itemEl) {
 }
 
 export function openInfoPanel(unitId) {
-  if (isPanelOpen) return;
+  if (isPanelOpen || !unitId) return;
   isPanelOpen = true;
-  currentUnitId = unitId || 'biro-sdm';
+  currentUnitId = unitId;
   allUnits = getCachedUnits();
   currentUnitData = findUnit(allUnits, currentUnitId);
   previousActiveElement = document.activeElement;
