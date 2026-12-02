@@ -165,8 +165,8 @@ export function renderPreviewSvg(plan, headingOverride) {
   for (const d of plan.decor.filter((item) => item.type === 'pillar')) {
     lines.push(`  <rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" fill="#10263F"/>`);
   }
-  for (const d of plan.decor.filter((item) => item.type === 'box')) {
-    lines.push(`  <rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" fill="${esc(d.fill || '#B8860B')}" stroke="#10263F" stroke-width="1" stroke-dasharray="4,2"/>`);
+  for (const d of plan.decor.filter((item) => item.type === 'box' && item.layer === 'floor')) {
+    lines.push(`  <rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" fill="${esc(d.fill === 'wood' ? '#D6B88D' : (d.fill || '#B8860B'))}" stroke="#10263F" stroke-width="1" stroke-dasharray="4,2"/>`);
   }
 
   for (const lb of plan.labels) {

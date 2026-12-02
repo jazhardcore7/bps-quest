@@ -112,9 +112,9 @@
   <line x1="1370" y1="262" x2="1370" y2="270" stroke="#10263F" stroke-width="6" stroke-linecap="square"/>
   <rect x="608" y="248" width="16" height="22" fill="#10263F"/>
   <rect x="780" y="248" width="16" height="22" fill="#10263F"/>
-  <rect x="858" y="74" width="6" height="116" fill="#B8860B" stroke="#10263F" stroke-width="1" stroke-dasharray="4,2"/>
-  <text x="560" y="128" text-anchor="middle" dominant-baseline="middle" font-size="20" font-weight="700" fill="#4C6A90">BIRO PERENCANAAN DAN</text>
-  <text x="560" y="154" text-anchor="middle" dominant-baseline="middle" font-size="20" font-weight="700" fill="#4C6A90">KERJASAMA</text>
+  <rect x="858" y="74" width="6" height="116" fill="#D6B88D" stroke="#10263F" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="528" y="148" text-anchor="middle" dominant-baseline="middle" font-size="19" font-weight="700" fill="#4C6A90">BIRO PERENCANAAN DAN</text>
+  <text x="528" y="174" text-anchor="middle" dominant-baseline="middle" font-size="19" font-weight="700" fill="#4C6A90">KERJASAMA</text>
   <text x="695" y="340" text-anchor="middle" dominant-baseline="middle" font-size="20" font-weight="700" fill="#4C6A90">BIRO PERENCANAAN DAN</text>
   <text x="695" y="366" text-anchor="middle" dominant-baseline="middle" font-size="20" font-weight="700" fill="#4C6A90">KERJASAMA</text>
   <text x="1042" y="122" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="#4C6A90">LOBBY</text>

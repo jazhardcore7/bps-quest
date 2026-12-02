@@ -65,17 +65,17 @@ export const DIR_SISTEM_INFORMASI_PLAN = {
   labels: [
     {
       text: 'DIREKTORAT SISTEM INFORMASI STATISTIK',
-      x: 528,
-      y: 140,
-      size: 22,
+      x: 500,
+      y: 160,
+      size: 19,
       align: 'center',
       maxWidth: 440
     },
     {
       text: 'DIREKTORAT SISTEM INFORMASI STATISTIK',
       x: 528,
-      y: 356,
-      size: 22,
+      y: 354,
+      size: 20,
       align: 'center',
       maxWidth: 440
     },
@@ -89,9 +89,38 @@ export const DIR_SISTEM_INFORMASI_PLAN = {
     }
   ],
   decor: [
+    // Open-plan employee workstations (north & south bays, clear of main corridor & labels)
+    { type: 'desk', x: 295, y: 80 },
+    { type: 'desk', x: 365, y: 80 },
+    { type: 'desk', x: 435, y: 80 },
+    { type: 'desk', x: 505, y: 80 },
+    { type: 'desk', x: 575, y: 80 },
+    { type: 'desk', x: 645, y: 80 },
+
+    { type: 'desk', x: 310, y: 276 },
+    { type: 'desk', x: 380, y: 276 },
+    { type: 'desk', x: 450, y: 276 },
+    { type: 'desk', x: 520, y: 276 },
+    { type: 'desk', x: 590, y: 276 },
+    { type: 'desk', x: 660, y: 276 },
+    { type: 'desk', x: 310, y: 384 },
+    { type: 'desk', x: 380, y: 384 },
+    { type: 'desk', x: 450, y: 384 },
+    { type: 'desk', x: 520, y: 384 },
+    { type: 'desk', x: 590, y: 384 },
+    { type: 'desk', x: 660, y: 384 },
+
     // Two freestanding structural columns in the open area (decorative only)
     { type: 'pillar', x: 435, y: 246, w: 16, h: 22 },
     { type: 'pillar', x: 605, y: 246, w: 16, h: 22 },
+
+    // Corridor & corner plants (matching Biro SDM mood)
+    { type: 'plant', x: 132, y: 214 },
+    { type: 'plant', x: 708, y: 88 },
+    { type: 'plant', x: 292, y: 276 },
+    { type: 'plant', x: 758, y: 276 },
+    { type: 'plant', x: 936, y: 208 },
+    { type: 'plant', x: 1264, y: 214 },
 
     // Doors along corridor walls matching the sketch
     { type: 'door', roomId: 'teknisi-it', side: 'bottom', t: 0.85 },
@@ -99,11 +128,67 @@ export const DIR_SISTEM_INFORMASI_PLAN = {
     { type: 'door', roomId: 'toilet-wanita', side: 'bottom', t: 0.28 },
     { type: 'door', roomId: 'toilet-pria', side: 'bottom', t: 0.25 },
     { type: 'door', roomId: 'tangga-darurat-2', side: 'left', t: 0.82 },
+    { type: 'door', roomId: 'ahu', side: 'top', t: 0.5 },
     { type: 'door', roomId: 'r-fungsional-1', side: 'top', t: 0.25 },
     { type: 'door', roomId: 'halo-sis', side: 'top', t: 0.25 },
     { type: 'door', roomId: 'r-lab-komputer', side: 'top', t: 0.25 },
     { type: 'door', roomId: 'r-lab-komputer', side: 'top', t: 0.78 },
-    { type: 'door', roomId: 'ruang-timur-lab', side: 'top', t: 0.3 }
+    { type: 'door', roomId: 'ruang-timur-lab', side: 'top', t: 0.3 },
+
+    // Room interiors (below top label plate when h >= 120, edge-tucked when h < 120)
+    // TEKNISI IT
+    { type: 'desk', x: 120, y: 130, layer: 'room' },
+    { type: 'desk', x: 190, y: 130, layer: 'room' },
+    { type: 'plant', x: 256, y: 176, layer: 'room' },
+    // R. CAT
+    { type: 'desk', x: 822, y: 128, layer: 'room' },
+    { type: 'desk', x: 888, y: 128, layer: 'room' },
+    { type: 'plant', x: 798, y: 176, layer: 'room' },
+    // LIFT (left & right shafts)
+    { type: 'box', x: 962, y: 118, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    { type: 'box', x: 962, y: 154, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    { type: 'box', x: 1082, y: 118, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    { type: 'box', x: 1082, y: 154, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    // TOILET WANITA
+    { type: 'toilet', x: 1156, y: 158 },
+    { type: 'toilet', x: 1190, y: 158 },
+    // TOILET PRIA
+    { type: 'toilet', x: 1240, y: 158 },
+    { type: 'toilet', x: 1272, y: 158 },
+    // TANGGA DARURAT (east)
+    { type: 'box', x: 1306, y: 138, w: 54, h: 108, fill: 'tile', r: 2, lw: 2 },
+    { type: 'stairLines', x0: 1306, x1: 1360, y0: 148, y1: 244, step: 10 },
+    // TANGGA DARURAT (west)
+    { type: 'box', x: 40, y: 325, w: 58, h: 96, fill: 'tile', r: 2, lw: 2 },
+    { type: 'stairLines', x0: 40, x1: 98, y0: 335, y1: 418, step: 10 },
+    // ME & AHU
+    { type: 'box', x: 114, y: 312, w: 56, h: 14, fill: 'tile', r: 2, lw: 2 },
+    { type: 'box', x: 186, y: 324, w: 76, h: 16, fill: 'tile', r: 2, lw: 2 },
+    // LIFT BARANG
+    { type: 'box', x: 116, y: 412, w: 52, h: 14, fill: 'wood', r: 2, lw: 2 },
+    // PANTRY
+    { type: 'box', x: 184, y: 356, w: 80, h: 12, fill: 'wood', r: 2, lw: 2 },
+    { type: 'box', x: 192, y: 358, w: 16, h: 8, fill: 'glass', r: 2, lw: 1.5 },
+    { type: 'disc', x: 246, y: 416, r: 9, fill: 'wood', lw: 2 },
+    { type: 'plant', x: 194, y: 422, layer: 'room' },
+    // R. FUNGSIONAL MADYA (grouped L-shape)
+    { type: 'desk', x: 798, y: 336, layer: 'room' },
+    { type: 'desk', x: 882, y: 336, layer: 'room' },
+    { type: 'sofa', x: 816, y: 406, w: 86, h: 18 },
+    { type: 'plant', x: 936, y: 418, layer: 'room' },
+    { type: 'roundTable', x: 1003, y: 390 },
+    // HALO SIS
+    { type: 'sofa', x: 966, y: 320, w: 54, h: 16 },
+    { type: 'plant', x: 1036, y: 326, layer: 'room' },
+    // R. LAB KOMPUTER
+    { type: 'desk', x: 1068, y: 322, layer: 'room' },
+    { type: 'desk', x: 1150, y: 322, layer: 'room' },
+    { type: 'desk', x: 1068, y: 378, layer: 'room' },
+    { type: 'desk', x: 1150, y: 378, layer: 'room' },
+    // Unlabeled room east of lab
+    { type: 'roundTable', x: 1260, y: 340 },
+    { type: 'sofa', x: 1236, y: 404, w: 48, h: 16 },
+    { type: 'plant', x: 1278, y: 282, layer: 'room' }
   ]
 };
 

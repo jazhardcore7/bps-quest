@@ -64,9 +64,9 @@ export const BIRO_PERENCANAAN_PLAN = {
   labels: [
     {
       text: 'BIRO PERENCANAAN DAN KERJASAMA',
-      x: 560,
-      y: 140,
-      size: 20,
+      x: 528,
+      y: 160,
+      size: 19,
       align: 'center',
       maxWidth: 460
     },
@@ -88,20 +88,108 @@ export const BIRO_PERENCANAAN_PLAN = {
     }
   ],
   decor: [
+    // Open-plan employee workstations (north & south bays, clear of main corridor & labels)
+    { type: 'desk', x: 256, y: 80 },
+    { type: 'desk', x: 328, y: 80 },
+    { type: 'desk', x: 400, y: 80 },
+    { type: 'desk', x: 472, y: 80 },
+    { type: 'desk', x: 544, y: 80 },
+    { type: 'desk', x: 616, y: 80 },
+    { type: 'desk', x: 688, y: 80 },
+    { type: 'desk', x: 760, y: 80 },
+
+    { type: 'desk', x: 480, y: 278 },
+    { type: 'desk', x: 552, y: 278 },
+    { type: 'desk', x: 624, y: 278 },
+    { type: 'desk', x: 696, y: 278 },
+    { type: 'desk', x: 768, y: 278 },
+    { type: 'desk', x: 840, y: 278 },
+    { type: 'desk', x: 480, y: 386 },
+    { type: 'desk', x: 552, y: 386 },
+    { type: 'desk', x: 624, y: 386 },
+    { type: 'desk', x: 696, y: 386 },
+    { type: 'desk', x: 768, y: 386 },
+    { type: 'desk', x: 840, y: 386 },
+
     // Two freestanding structural columns in the central open workspace (decorative only)
     { type: 'pillar', x: 608, y: 248, w: 16, h: 22 },
     { type: 'pillar', x: 780, y: 248, w: 16, h: 22 },
-    // Bay 5 vertical partition cue (non-solid floor decor)
-    { type: 'box', x: 858, y: 74, w: 6, h: 116, fill: '#B8860B', r: 1, lw: 1.5, layer: 'floor' },
+    // Bay 5 vertical partition cue (warm wood divider in Biro SDM style)
+    { type: 'box', x: 858, y: 74, w: 6, h: 116, fill: 'wood', r: 2, lw: 2, layer: 'floor' },
+
+    // Corridor & corner plants (matching Biro SDM mood)
+    { type: 'plant', x: 126, y: 212 },
+    { type: 'plant', x: 886, y: 88 },
+    { type: 'plant', x: 460, y: 278 },
+    { type: 'plant', x: 932, y: 278 },
+    { type: 'plant', x: 1264, y: 214 },
 
     // Doors along corridor walls matching the sketch
     { type: 'door', roomId: 'arsip', side: 'bottom', t: 0.55 },
     { type: 'door', roomId: 'toilet-wanita', side: 'bottom', t: 0.28 },
     { type: 'door', roomId: 'toilet-pria', side: 'bottom', t: 0.25 },
     { type: 'door', roomId: 'tangga-darurat-2', side: 'left', t: 0.85 },
+    { type: 'door', roomId: 'ahu', side: 'top', t: 0.5 },
+    { type: 'door', roomId: 'wudhu', side: 'top', t: 0.65 },
     { type: 'door', roomId: 'kabag-manrisk', side: 'right', t: 0.28 },
     { type: 'door', roomId: 'r-laktasi', side: 'right', t: 0.5 },
-    { type: 'door', roomId: 'sekretaris', side: 'top', t: 0.88 }
+    { type: 'door', roomId: 'sekretaris', side: 'top', t: 0.88 },
+
+    // Room interiors (below top label plate when h >= 120, edge-tucked when h < 120)
+    // ARSIP (storage shelves flanking centered label)
+    { type: 'box', x: 116, y: 78, w: 22, h: 13, fill: 'wood', r: 2, lw: 2 },
+    { type: 'box', x: 116, y: 94, w: 22, h: 13, fill: 'wood', r: 2, lw: 2 },
+    { type: 'box', x: 194, y: 78, w: 22, h: 13, fill: 'wood', r: 2, lw: 2 },
+    { type: 'box', x: 194, y: 94, w: 22, h: 13, fill: 'wood', r: 2, lw: 2 },
+    // LIFT (left & right shafts)
+    { type: 'box', x: 962, y: 118, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    { type: 'box', x: 962, y: 154, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    { type: 'box', x: 1082, y: 118, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    { type: 'box', x: 1082, y: 154, w: 40, h: 28, fill: 'wood', r: 3, lw: 2 },
+    // TOILET WANITA
+    { type: 'toilet', x: 1156, y: 158 },
+    { type: 'toilet', x: 1190, y: 158 },
+    // TOILET PRIA
+    { type: 'toilet', x: 1240, y: 158 },
+    { type: 'toilet', x: 1272, y: 158 },
+    // TANGGA DARURAT (east)
+    { type: 'box', x: 1306, y: 138, w: 54, h: 112, fill: 'tile', r: 2, lw: 2 },
+    { type: 'stairLines', x0: 1306, x1: 1360, y0: 148, y1: 246, step: 10 },
+    // TANGGA DARURAT (west)
+    { type: 'box', x: 40, y: 326, w: 58, h: 98, fill: 'tile', r: 2, lw: 2 },
+    { type: 'stairLines', x0: 40, x1: 98, y0: 336, y1: 420, step: 10 },
+    // ME & AHU
+    { type: 'box', x: 114, y: 317, w: 56, h: 14, fill: 'tile', r: 2, lw: 2 },
+    { type: 'box', x: 186, y: 329, w: 76, h: 16, fill: 'tile', r: 2, lw: 2 },
+    // LIFT BARANG
+    { type: 'box', x: 116, y: 417, w: 52, h: 14, fill: 'wood', r: 2, lw: 2 },
+    // PANTRY
+    { type: 'box', x: 184, y: 361, w: 80, h: 12, fill: 'wood', r: 2, lw: 2 },
+    { type: 'box', x: 192, y: 363, w: 16, h: 8, fill: 'glass', r: 2, lw: 1.5 },
+    { type: 'disc', x: 246, y: 421, r: 9, fill: 'wood', lw: 2 },
+    { type: 'plant', x: 194, y: 427, layer: 'room' },
+    // WUDHU
+    { type: 'box', x: 280, y: 309, w: 62, h: 8, fill: 'glass', r: 2, lw: 1.5 },
+    // SHOLAT (prayer rugs framing centered label)
+    { type: 'prayerRug', x: 278, y: 332 },
+    { type: 'prayerRug', x: 314, y: 332 },
+    { type: 'prayerRug', x: 278, y: 410 },
+    { type: 'prayerRug', x: 314, y: 410 },
+    // SEKRETARIS
+    { type: 'sofa', x: 964, y: 273, w: 18, h: 54 },
+    { type: 'disc', x: 996, y: 300, r: 8, fill: 'wood', lw: 2 },
+    { type: 'plant', x: 1152, y: 322, layer: 'room' },
+    // R. RAPAT
+    { type: 'chairsAlong', x: 992, y0: 366, y1: 410, count: 3 },
+    { type: 'chairsAlong', x: 1130, y0: 366, y1: 410, count: 3 },
+    { type: 'box', x: 1004, y: 354, w: 114, h: 68, fill: 'wood', r: 6 },
+    { type: 'plant', x: 968, y: 424, layer: 'room' },
+    // KEPALA BIRO PERENCANAAN DAN KERJASAMA
+    { type: 'box', x: 1184, y: 400, w: 86, h: 30, fill: 'rug', r: 4, lw: 2 },
+    { type: 'disc', x: 1227, y: 382, r: 7, fill: 'inkSoft' },
+    { type: 'desk', x: 1202, y: 342, layer: 'room' },
+    { type: 'sofa', x: 1272, y: 348, w: 16, h: 58 },
+    { type: 'plant', x: 1282, y: 422, layer: 'room' }
   ]
 };
 
