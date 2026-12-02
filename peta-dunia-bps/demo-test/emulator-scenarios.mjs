@@ -7,7 +7,8 @@
 // Output:       console + demo-test/results-emulator.json
 //
 // Safety: refuses to run unless both emulator hosts answer on 127.0.0.1.
-// It wipes and re-seeds ONLY the emulator project "demo-bps". Fake data only.
+// It wipes and re-seeds ONLY the emulator project "demo-bps" (via scripts/seed.js).
+// Run `npm run demo:reset` afterwards before demoing or running tests/part3-e2e.mjs.
 //
 // Branch fix/pilot-blockers: rule line references point at this branch's
 // firestore.rules; LB-09a/b expect the displayName shape check, and DN-01,
@@ -242,13 +243,33 @@ async function rawClaim({ quest, periodKey, xpOverride, userXpDelta }) {
 
   await markVerified('admin@bps.go.id');
   const login = await attempt(() => authMod.loginWithEmail('admin@bps.go.id', PW));
-  const verifiedWrite = await attempt(() => setDoc(doc(db, 'quests', 'quest-dibuat-admin-palsu'), questData));
-  record('AUTH-06b', 'Auth', 'Admin terverifikasi menulis quest', 'Diizinkan',
-    `login role=${login.ok ? login.v.role : code(login.e)}; tulis quests: ${verifiedWrite.ok ? 'diizinkan' : code(verifiedWrite.e)}`,
+  const validAdminQuest = {
+    unitId: 'biro-sdm',
+    title: 'Quest admin valid',
+    description: 'uji',
+    type: 'daily',
+    xp: 500,
+    active: true,
+    createdBy: auth.currentUser.uid,
+    createdAt: serverTimestamp()
+  };
+  const verifiedWrite = await attempt(() => setDoc(doc(db, 'quests', 'quest-dibuat-admin-palsu'), validAdminQuest));
+  record('AUTH-06b', 'Auth', 'Admin terverifikasi menulis quest valid (xp 500)', 'Diizinkan',
+    `login role=${login.ok ? login.v.role : code(login.e)}; tulis quests (xp 500): ${verifiedWrite.ok ? 'diizinkan' : code(verifiedWrite.e)}`,
     login.ok && login.v.role === 'admin' && verifiedWrite.ok);
+
+  const overCapWrite = await attempt(() => setDoc(doc(db, 'quests', 'quest-dibuat-admin-overcap'), {
+    ...validAdminQuest,
+    xp: 501
+  }));
+  record('AUTH-06c', 'Auth', 'Admin terverifikasi menulis quest melebihi batas XP (xp 501)', 'Ditolak (permission-denied)',
+    `tulis quests (xp 501): ${overCapWrite.ok ? 'DIIZINKAN' : code(overCapWrite.e)}`,
+    !overCapWrite.ok && overCapWrite.e?.code === 'permission-denied', 'firestore.rules (isValidQuestData maxXp=500)');
+
   await authMod.logout();
-  // Remove the test quest so later scenarios see only the seeded quests.
+  // Remove the test quests so later scenarios see only the seeded quests.
   await adminDb.collection('quests').doc('quest-dibuat-admin-palsu').delete();
+  await adminDb.collection('quests').doc('quest-dibuat-admin-overcap').delete().catch(() => {});
 }
 {
   const r = await attempt(() => registerVerified('pegawai2@bps.go.id'));
@@ -470,14 +491,17 @@ await authMod.logout();
   // A name without < or > passes the rule by design, so rendering must escape it (browser LBU-07b).
   const cred = await rawVerifiedUser('kutip.tester@bps.go.id');
   const payload = 'Uji" onmouseover="alert(1)';
+  const unitSnap = await getDoc(doc(db, 'units', 'biro-sdm'));
+  const unitPath = [...(unitSnap.data()?.ancestorIds || []), 'biro-sdm'];
   const r = await attempt(() => setDoc(doc(db, 'users', cred.user.uid), {
-    displayName: payload, email: 'kutip.tester@bps.go.id', unit: 'biro-sdm', role: 'employee', xp: 0, level: 1,
-    avatarId: 'default', weekKey: curWeek, xpWeek: 0, monthKey: curMonth, xpMonth: 0, createdAt: serverTimestamp()
+    displayName: payload, email: 'kutip.tester@bps.go.id', unit: 'biro-sdm', unitPath, role: 'employee', active: true,
+    xp: 0, level: 1, avatarId: 'default', weekKey: curWeek, xpWeek: 0, monthKey: curMonth, xpMonth: 0,
+    createdAt: serverTimestamp()
   }));
   const claimed = r.ok ? await attempt(() => questsMod.claimQuest(daily)) : { ok: false };
   record('LB-09c', 'Leaderboard', 'Rules: nama dengan tanda kutip (tanpa < >) diterima dan tersimpan apa adanya',
     'Diizinkan (sesuai aturan); aman hanya jika tampilan meng-escape nama (LBU-07b)',
-    r.ok ? `diizinkan; klaim harian ${claimed.ok ? 'berhasil' : 'gagal'}` : code(r.e), r.ok && claimed.ok, 'firestore.rules:108-111');
+    r.ok ? `diizinkan; klaim harian ${claimed.ok ? 'berhasil' : 'gagal'}` : code(r.e), r.ok && claimed.ok, 'firestore.rules:265-283');
   await authMod.logout();
 }
 await signIn('pegawai1@bps.go.id');

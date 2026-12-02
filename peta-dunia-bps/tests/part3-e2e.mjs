@@ -1,4 +1,8 @@
-// End-to-end emulator verification of Part 3 client services + Firestore rules
+// End-to-end emulator verification of Part 3 client services + Firestore rules.
+// Prerequisite: run `npm run demo:reset` on a running local emulator (`npm run emulators`)
+// before executing this file. This suite mutates emulator state (creates a quest, updates
+// biro-sdm content, and promotes/deactivates pegawai.sdm2@demo.bps.local), so run
+// `npm run demo:reset` again before reusing the emulator or re-running this test.
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -24,7 +28,21 @@ const {
 const { auth } = await import('../src/firebase/client.js');
 const { isHeadRole, isSuperAdminRole } = await import('../src/config.js');
 
+// Matches DEMO_PASSWORD in scripts/demo-seed.js
 const DEMO_PASS = 'DemoPassword123!';
+
+async function loginDemo(email) {
+  try {
+    return await loginWithEmail(email, DEMO_PASS);
+  } catch (err) {
+    if (err && err.code === 'auth/user-not-found') {
+      throw new Error(
+        `Demo account "${email}" not found in Auth emulator. Run "npm run demo:reset" on running emulators first.`
+      );
+    }
+    throw err;
+  }
+}
 
 describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
   let createdQuestId = null;
@@ -38,7 +56,7 @@ describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
   });
 
   it('head_e2 on biro-sdm creates a quest in scope and is denied out of scope', async () => {
-    await loginWithEmail('karo.sdm@bps.go.id', DEMO_PASS);
+    await loginDemo('kabiro.sdm@demo.bps.local');
     const units = await loadUnits({ force: true });
     assert.ok(units.length >= 33);
 
@@ -96,7 +114,8 @@ describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
   });
 
   it('biro-sdm employee has no manage access, sees the new quest, and claims it', async () => {
-    await loginWithEmail('pegawai1@bps.go.id', DEMO_PASS);
+    assert.ok(createdQuestId, 'Requires prior test to create a quest on a freshly seeded emulator');
+    await loginDemo('pegawai.sdm1@demo.bps.local');
     assert.equal(isHeadRole(AppState.player.role), false);
     assert.equal(isSuperAdminRole(AppState.player.role), false);
     assert.equal(AppState.canManageUnit('biro-sdm'), false);
@@ -113,7 +132,7 @@ describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
   });
 
   it('head_e1 on sestama sees descendants in Tim Saya (biro-sdm and biro-umum)', async () => {
-    await loginWithEmail('sestama@bps.go.id', DEMO_PASS);
+    await loginDemo('sestama@demo.bps.local');
     const team = await fetchTeamMembers({ role: AppState.player.role, unitId: AppState.player.unit });
     assert.ok(team.some((m) => m.unit === 'biro-sdm'));
     assert.ok(team.some((m) => m.unit === 'biro-umum'));
@@ -122,16 +141,21 @@ describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
   });
 
   it('super_admin edits user role and deactivates another user, blocking their login', async () => {
-    await loginWithEmail('superadmin@bps.go.id', DEMO_PASS);
+    await loginDemo('superadmin@demo.bps.local');
     const units = await refreshUnits();
     const entries = await fetchAccountsAndAllowlist();
-    const target = entries.find((e) => e.email === 'pegawai2@bps.go.id');
+    const target = entries.find((e) => e.email === 'pegawai.sdm2@demo.bps.local');
     assert.ok(target && target.profile);
+    assert.equal(
+      target.profile.active !== false && target.profile.role === 'employee',
+      true,
+      'Emulator state appears mutated from a prior run; run "npm run demo:reset" before re-running tests/part3-e2e.mjs.'
+    );
 
     await saveAccountEntry({
       formInput: {
-        email: 'pegawai2@bps.go.id',
-        displayName: 'Siti Rahma',
+        email: 'pegawai.sdm2@demo.bps.local',
+        displayName: 'Bagus Setiawan',
         unit: 'biro-umum',
         role: 'head_e2',
         jabatan: 'Plt. Kepala Biro Umum',
@@ -143,7 +167,7 @@ describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
     });
 
     const refreshedEntries = await fetchAccountsAndAllowlist();
-    const updatedTarget = refreshedEntries.find((e) => e.email === 'pegawai2@bps.go.id');
+    const updatedTarget = refreshedEntries.find((e) => e.email === 'pegawai.sdm2@demo.bps.local');
     assert.equal(updatedTarget.profile.role, 'head_e2');
 
     const nextActive = await toggleAccountActive({
@@ -156,7 +180,7 @@ describe('Part 3 E2E Client Flows on Firebase Emulators', () => {
 
     // Deactivated user is blocked on login
     await assert.rejects(
-      loginWithEmail('pegawai2@bps.go.id', DEMO_PASS),
+      loginWithEmail('pegawai.sdm2@demo.bps.local', DEMO_PASS),
       (err) => err && err.message === INACTIVE_ACCOUNT_MESSAGE
     );
   });

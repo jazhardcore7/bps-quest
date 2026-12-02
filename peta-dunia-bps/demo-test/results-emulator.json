@@ -56,11 +56,20 @@
   {
     "id": "AUTH-06b",
     "group": "Auth",
-    "name": "Admin terverifikasi menulis quest",
+    "name": "Admin terverifikasi menulis quest valid (xp 500)",
     "expected": "Diizinkan",
-    "actual": "login role=admin; tulis quests: diizinkan",
+    "actual": "login role=admin; tulis quests (xp 500): diizinkan",
     "status": "PASS",
     "evidence": ""
+  },
+  {
+    "id": "AUTH-06c",
+    "group": "Auth",
+    "name": "Admin terverifikasi menulis quest melebihi batas XP (xp 501)",
+    "expected": "Ditolak (permission-denied)",
+    "actual": "tulis quests (xp 501): permission-denied",
+    "status": "PASS",
+    "evidence": "firestore.rules (isValidQuestData maxXp=500)"
   },
   {
     "id": "AUTH-07",
@@ -138,7 +147,7 @@
     "id": "QX-02",
     "group": "Quests",
     "name": "Klaim quest harian (claimQuest)",
-    "expected": "+20 XP, completion {uid}_quest-daily-1_2026-11-27 dibuat",
+    "expected": "+20 XP, completion {uid}_quest-daily-1_2026-12-02 dibuat",
     "actual": "xp=20, xpWeek=20, xpMonth=20, completion ada=true",
     "status": "PASS",
     "evidence": ""
@@ -309,8 +318,8 @@
     "id": "QX-21",
     "group": "Quests",
     "name": "Rollover minggu & bulan (weekKey/monthKey lama)",
-    "expected": "xpWeek=20, xpMonth=20, weekKey=2026-W48, monthKey=2026-11, xp=320",
-    "actual": "xp=320, weekKey=2026-W48, xpWeek=20, monthKey=2026-11, xpMonth=20",
+    "expected": "xpWeek=20, xpMonth=20, weekKey=2026-W49, monthKey=2026-12, xp=320",
+    "actual": "xp=320, weekKey=2026-W49, xpWeek=20, monthKey=2026-12, xpMonth=20",
     "status": "PASS",
     "evidence": ""
   },
@@ -348,14 +357,14 @@
     "expected": "Diizinkan (sesuai aturan); aman hanya jika tampilan meng-escape nama (LBU-07b)",
     "actual": "diizinkan; klaim harian berhasil",
     "status": "PASS",
-    "evidence": "firestore.rules:108-111"
+    "evidence": "firestore.rules:265-283"
   },
   {
     "id": "LB-01",
     "group": "Leaderboard",
     "name": "Tab Sepanjang Waktu: urutan xp desc",
     "expected": "Terurut xp desc, tie -> xp total -> nama",
-    "actual": "Hendra Veteran(600) > Penguji Level(500) > Andi Pratama(450) > Dewi Lestari(350) > Penguji Rollover(350) > Rian Hidayat(200) > Citra Ayu(100) > Doni Kurniawan(100) > Budi Santoso(70) > Uji\" onmouseover=\"alert(1)(20)",
+    "actual": "Hendra Veteran(600) > Penguji Level(500) > Andi Pratama(450) > Dewi Lestari(350) > Penguji Rollover(350) > Rian Hidayat(200) > Citra Ayu(100) > Doni Kurniawan(100) > Siti Rahma(75) > Budi Santoso(70) > Budi Santoso(50) > Uji\" onmouseover=\"alert(1)(20)",
     "status": "PASS",
     "evidence": ""
   },
@@ -364,7 +373,7 @@
     "group": "Leaderboard",
     "name": "Tab Mingguan: urutan xpWeek desc",
     "expected": "Terurut",
-    "actual": "Andi Pratama(120) > Dewi Lestari(80) > Rian Hidayat(80) > Penguji Level(70) > Budi Santoso(70) > Penguji Rollover(50) > Citra Ayu(40) > Doni Kurniawan(40) > Uji\" onmouseover=\"alert(1)(20)",
+    "actual": "Andi Pratama(120) > Dewi Lestari(80) > Rian Hidayat(80) > Siti Rahma(75) > Penguji Level(70) > Budi Santoso(70) > Penguji Rollover(50) > Budi Santoso(50) > Citra Ayu(40) > Doni Kurniawan(40) > Uji\" onmouseover=\"alert(1)(20)",
     "status": "PASS",
     "evidence": ""
   },
@@ -373,7 +382,7 @@
     "group": "Leaderboard",
     "name": "Tab Bulanan: urutan xpMonth desc",
     "expected": "Terurut",
-    "actual": "Andi Pratama(250) > Dewi Lestari(180) > Rian Hidayat(150) > Hendra Veteran(100) > Citra Ayu(100) > Doni Kurniawan(100) > Penguji Level(70) > Budi Santoso(70) > Penguji Rollover(50) > Uji\" onmouseover=\"alert(1)(20)",
+    "actual": "Andi Pratama(250) > Dewi Lestari(180) > Rian Hidayat(150) > Hendra Veteran(100) > Citra Ayu(100) > Doni Kurniawan(100) > Siti Rahma(75) > Penguji Level(70) > Budi Santoso(70) > Penguji Rollover(50) > Budi Santoso(50) > Uji\" onmouseover=\"alert(1)(20)",
     "status": "PASS",
     "evidence": ""
   },
@@ -400,7 +409,7 @@
     "group": "Leaderboard",
     "name": "Filter unit Biro SDM",
     "expected": "Hanya unit biro-sdm",
-    "actual": "14/16 user, unit: biro-sdm",
+    "actual": "17/24 user, unit: biro-sdm",
     "status": "PASS",
     "evidence": ""
   },
@@ -418,7 +427,7 @@
     "group": "Leaderboard",
     "name": "Jumlah dokumen dibaca per tab (data seed)",
     "expected": "<= 60 per tab",
-    "actual": "all-time=16, weekly=15, monthly=16",
+    "actual": "all-time=24, weekly=23, monthly=24",
     "status": "PASS",
     "evidence": ""
   },
