@@ -1,6 +1,6 @@
 # Panduan Menambahkan Denah Lantai Unit Kerja (`Floor Plan`)
 
-Panduan ini menjelaskan cara menambahkan denah lantai kantor baru (biro, direktorat, pusat, atau inspektorat) pada layar Kantor (`#/office/<unitId>`), lengkap dengan contoh dari **Biro SDM** (`biro-sdm`) dan **Direktorat Sistem Informasi Statistik** (`dir-sistem-informasi`).
+Panduan ini menjelaskan cara menambahkan denah lantai kantor baru (biro, direktorat, pusat, atau inspektorat) pada layar Kantor (`#/office/<unitId>`), lengkap dengan contoh dari **Biro SDM** (`biro-sdm`), **Direktorat Sistem Informasi Statistik** (`dir-sistem-informasi`), dan **Biro Perencanaan dan Kerja Sama** (`biro-perencanaan-kerja-sama`).
 
 ---
 
@@ -11,6 +11,7 @@ Semua denah tersimpan di `src/data/floorplans/`:
 - `src/data/floorplans/index.js` — registri `FLOOR_PLANS`, `getFloorPlan(unitId)`, dan `hasFloorPlan(unitId)`.
 - `src/data/floorplans/biro-sdm.js` — contoh denah **Biro SDM** (`biro-sdm`, rute alias `#/office` dan `#/office/biro-sdm`).
 - `src/data/floorplans/dir-sistem-informasi.js` — contoh denah **Direktorat Sistem Informasi Statistik** (`dir-sistem-informasi`, rute `#/office/dir-sistem-informasi`).
+- `src/data/floorplans/biro-perencanaan-kerja-sama.js` — contoh denah **Biro Perencanaan dan Kerja Sama** (`biro-perencanaan-kerja-sama`, rute `#/office/biro-perencanaan-kerja-sama`).
 - `src/screens/office.js` — layar kanvas generik yang membaca data dari `getFloorPlan(unitId)`.
 - `src/ui/office-art.js` — modul gambar statis dan dinamis berbasis data denah.
 
@@ -75,6 +76,7 @@ Agar gerak avatar konsisten di seluruh kantor:
 - **Kalibrasi dari sketsa**: pilih satu ruangan pembanding pada sketsa yang ukurannya sebanding dengan ruangan di Biro SDM, lalu hitung rasio `unit / piksel`:
   - *Contoh Biro SDM*: `bounds` = `1215 x 430` (`x: 70..1285, y: 70..500`), `R. Sholat` = `165 x 85`, `Rapat 1` = `140 x 180`, `Ruang Kepala Biro SDM` = `175 x 185`.
   - *Contoh Dit. Sistem Informasi Statistik*: sketsa asli `1016 x 271` px dikalibrasi dengan faktor **`1.32` unit/px** (membandingkan `R. CAT` `129 x 83` px → `170 x 122` dan `R. LAB KOMPUTER` `131 x 129` px → `172 x 178`), menghasilkan `bounds` = `{ x: 30, y: 70, w: 1340, h: 365 }`.
+  - *Contoh Biro Perencanaan dan Kerja Sama*: sketsa `1706 x 522` px (`5850 cm`: `300 + 7×750 + 300 cm`, 1 bay `750 cm` = `214` px → `~171` unit) dikalibrasi pada **`0.80` unit/px**, menghasilkan `bounds` = `{ x: 30, y: 70, w: 1340, h: 370 }`, dua potongan sudut luar `void`, Papan Informasi menempel rapat ke `lift-kiri` (celah `0`, koridor `74` unit ke `sekretaris`), serta **nol celah sempit `0 < gap < 50` unit**.
 - **Lebar koridor dan celah pintu minimal `60` unit**: karena diameter avatar `44` unit, pastikan setiap lorong dan celah antar-ruangan/papan minimal `60` unit agar avatar tidak tersangkut atau menciptakan kantong buntu.
 - **Ruangan berbentuk L**: pecah menjadi beberapa persegi panjang sumbu-sejajar (*axis-aligned*) yang bersentuhan tanpa tumpang-tindih, lalu beri `group` yang sama (contoh: `r-fungsional-1` dan `r-fungsional-2` memakai `group: 'r-fungsional-madya'`).
 - **Skala kanvas & legibilitas label**: `src/screens/office.js` otomatis menghitung `worldScale` agar `bounds` muat di kanvas `920 x 382` CSS px (dengan *letterbox* latar belakang gelap bila rasio berbeda) serta mengkompensasi ukuran font label sebesar `SDM_WORLD_SCALE / worldScale` dan membungkus (*wrap*) teks panjang agar tidak keluar dari batas ruangan.

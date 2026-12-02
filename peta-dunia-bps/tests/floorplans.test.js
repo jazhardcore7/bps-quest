@@ -66,6 +66,7 @@ describe('Floor plan registry helpers', () => {
   it('exposes hasFloorPlan and getFloorPlan accurately', () => {
     assert.equal(hasFloorPlan('biro-sdm'), true);
     assert.equal(hasFloorPlan('dir-sistem-informasi'), true);
+    assert.equal(hasFloorPlan('biro-perencanaan-kerja-sama'), true);
     assert.equal(hasFloorPlan('biro-umum'), false);
     assert.equal(hasFloorPlan('unknown-unit'), false);
     assert.equal(hasFloorPlan(''), false);
@@ -73,6 +74,7 @@ describe('Floor plan registry helpers', () => {
 
     assert.equal(getFloorPlan('biro-sdm')?.unitId, 'biro-sdm');
     assert.equal(getFloorPlan('dir-sistem-informasi')?.unitId, 'dir-sistem-informasi');
+    assert.equal(getFloorPlan('biro-perencanaan-kerja-sama')?.unitId, 'biro-perencanaan-kerja-sama');
     assert.equal(getFloorPlan('biro-umum'), null);
   });
 });
@@ -115,6 +117,48 @@ describe('Direktorat Sistem Informasi Statistik specific anchors', () => {
 
     const groupedMadya = sis.rooms.filter((r) => r.group === 'r-fungsional-madya');
     assert.equal(groupedMadya.length, 2);
+  });
+});
+
+describe('Biro Perencanaan dan Kerja Sama specific anchors', () => {
+  const renja = FLOOR_PLANS['biro-perencanaan-kerja-sama'];
+
+  it('preserves bounds, board, spawn, void cutouts, 20 rooms, and zero narrow slivers', () => {
+    assert.ok(renja, 'biro-perencanaan-kerja-sama plan must exist');
+    assert.deepEqual(renja.bounds, { x: 30, y: 70, w: 1340, h: 370 });
+    assert.deepEqual(renja.spawn, { x: 1042, y: 227 });
+    assert.equal(renja.board.x, 908);
+    assert.equal(renja.board.y, 70);
+    assert.equal(renja.board.w, 46);
+    assert.equal(renja.board.h, 118);
+    assert.equal(renja.boardRadius, 80);
+    assert.equal(renja.rooms.length, 20);
+
+    const voids = renja.rooms.filter((r) => r.kind === 'void').map((r) => r.id);
+    assert.deepEqual(voids, ['void-barat-laut', 'void-tenggara']);
+
+    // Board sits flush against lift-kiri (0 gap) and leaves >= 60u clearance to sekretaris
+    const liftKiri = renja.rooms.find((r) => r.id === 'lift-kiri');
+    const sekretaris = renja.rooms.find((r) => r.id === 'sekretaris');
+    assert.equal(liftKiri.x - (renja.board.x + renja.board.w), 0);
+    assert.ok(sekretaris.y - (renja.board.y + renja.board.h) >= 60);
+
+    // Every obstacle pair with overlapping projection on one axis must be flush (0) or >= 50u apart
+    const obstacles = [...renja.rooms, renja.board];
+    for (let i = 0; i < obstacles.length; i++) {
+      for (let j = i + 1; j < obstacles.length; j++) {
+        const a = obstacles[i];
+        const b = obstacles[j];
+        if (a.y < b.y + b.h && a.y + a.h > b.y) {
+          const gx = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
+          assert.ok(gx <= 0 || gx >= 50, `Narrow X gap (${gx}) between ${a.id || 'board'} and ${b.id || 'board'}`);
+        }
+        if (a.x < b.x + b.w && a.x + a.w > b.x) {
+          const gy = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+          assert.ok(gy <= 0 || gy >= 50, `Narrow Y gap (${gy}) between ${a.id || 'board'} and ${b.id || 'board'}`);
+        }
+      }
+    }
   });
 });
 
@@ -287,6 +331,19 @@ describe('All FLOOR_PLANS validation', () => {
           assert.ok(isReached((x, y) => x > 1220 && y >= 192 && y <= 257), 'East corridor must be passable');
           assert.ok(isReached((x, y) => x >= 272 && x <= 728 && y < 192), 'North open area must be reachable');
           assert.ok(isReached((x, y) => x >= 272 && x <= 728 && y > 257), 'South open area must be reachable');
+        }
+
+        if (key === 'biro-perencanaan-kerja-sama') {
+          const isReached = (pred) =>
+            [...visited].some((k) => {
+              const [x, y] = k.split(',').map(Number);
+              return pred(x, y);
+            });
+          assert.ok(isReached((x, y) => x >= 1010 && x <= 1074 && y < 192), 'LOBBY LIFT corridor must be passable');
+          assert.ok(isReached((x, y) => x < 272 && y >= 192 && y <= 262), 'West corridor must be passable');
+          assert.ok(isReached((x, y) => x > 1220 && y >= 192 && y <= 262), 'East corridor must be passable');
+          assert.ok(isReached((x, y) => x >= 444 && x <= 900 && y < 192), 'North open area must be reachable');
+          assert.ok(isReached((x, y) => x >= 444 && x <= 950 && y > 262), 'South open area must be reachable');
         }
       });
     });
