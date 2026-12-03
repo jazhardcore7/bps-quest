@@ -185,11 +185,11 @@ export const BIRO_PERENCANAAN_PLAN = {
     { type: 'box', x: 1004, y: 354, w: 114, h: 68, fill: 'wood', r: 6 },
     { type: 'plant', x: 968, y: 424, layer: 'room' },
     // KEPALA BIRO PERENCANAAN DAN KERJASAMA
-    { type: 'box', x: 1184, y: 400, w: 86, h: 30, fill: 'rug', r: 4, lw: 2 },
-    { type: 'disc', x: 1227, y: 382, r: 7, fill: 'inkSoft' },
-    { type: 'desk', x: 1202, y: 342, layer: 'room' },
-    { type: 'sofa', x: 1272, y: 348, w: 16, h: 58 },
-    { type: 'plant', x: 1282, y: 422, layer: 'room' }
+    // (furniture starts at y 378: the wrapped label plate reaches down to y 370)
+    { type: 'box', x: 1196, y: 388, w: 68, h: 42, fill: 'rug', r: 4, lw: 2 },
+    { type: 'desk', x: 1205, y: 380, layer: 'room' },
+    { type: 'sofa', x: 1272, y: 378, w: 16, h: 52 },
+    { type: 'plant', x: 1182, y: 422, layer: 'room' }
   ]
 };
 

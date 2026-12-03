@@ -65,7 +65,11 @@ export const OfficeScreen = {
     this.worldScale = Math.min(CANVAS_CSS_W / fitW, CANVAS_CSS_H / fitH);
     const extraWorldW = (CANVAS_CSS_W / this.worldScale) - fitW;
     this.worldOffsetX = plan.bounds.x - 10 - extraWorldW / 2;
-    this.worldOffsetY = plan.bounds.y - 10;
+    // Plans drawn smaller than Biro SDM are centered vertically; Biro SDM keeps its
+    // top alignment, since moving it down would put more of it under the D-pad.
+    const extraWorldH = (CANVAS_CSS_H / this.worldScale) - fitH;
+    const shiftY = this.worldScale < SDM_WORLD_SCALE ? extraWorldH / 2 : 0;
+    this.worldOffsetY = plan.bounds.y - 10 - shiftY;
     this.labelScale = Math.max(1, SDM_WORLD_SCALE / this.worldScale);
 
     this.worldView = {

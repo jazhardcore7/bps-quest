@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo-emulator",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set VITE_USE_EMULATORS=true&& set VITE_FIREBASE_PROJECT_ID=demo-bps&& npm run dev -- --port 5173 --strictPort"],
+      "port": 5173
+    }
+  ]
+}
